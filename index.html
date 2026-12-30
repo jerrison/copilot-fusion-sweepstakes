@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <title>Tabby — split the bill</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2922;
+      --muted: #788078;
+      --line: #e8e9e2;
+      --paper: #fff;
+      --canvas: #f7f6f1;
+      --green: #245c43;
+      --green-dark: #194632;
+      --green-soft: #eaf2ec;
+      --lime: #d6ef8d;
+      --shadow: 0 18px 55px rgba(37, 54, 43, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(214, 239, 141, .23), transparent 49%),
+        var(--canvas);
+    }
+
+    button, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+
+    .topbar {
+      height: 76px;
+      padding: 0 6.5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(29, 41, 34, .06);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: -.8px;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 31px;
+      height: 31px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      color: white;
+      background: var(--green);
+    }
+
+    .top-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 550;
+    }
+
+    .top-note svg { color: var(--green); }
+
+    main {
+      width: min(1050px, calc(100% - 44px));
+      margin: 0 auto;
+      padding: 62px 0 70px;
+    }
+
+    .intro { margin: 0 0 34px 5px; }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 13px;
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 1.65px;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 18px;
+      height: 2px;
+      border-radius: 2px;
+      background: #9dc46d;
+      content: "";
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(36px, 5vw, 52px);
+      font-weight: 650;
+      letter-spacing: -2.6px;
+      line-height: 1.07;
+    }
+
+    .intro p {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .calculator {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(340px, .92fr);
+      overflow: hidden;
+      border: 1px solid rgba(29, 41, 34, .08);
+      border-radius: 23px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .form-panel { padding: 35px 37px 38px; }
+
+    .panel-heading {
+      margin: 0 0 28px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -.3px;
+    }
+
+    .field { margin-bottom: 25px; }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field-hint {
+      color: #a0a69e;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 54px;
+      border: 1px solid #e6e9e3;
+      border-radius: 11px;
+      background: #fcfcfa;
+      transition: border-color .16s, box-shadow .16s, background .16s;
+    }
+
+    .input-wrap:focus-within {
+      border-color: #7aa68b;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(36, 92, 67, .09);
+    }
+
+    .input-prefix {
+      padding-left: 16px;
+      color: #778278;
+      font-size: 17px;
+      font-weight: 550;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      padding: 0 16px;
+      border: 0;
+      outline: 0;
+      color: var(--ink);
+      background: transparent;
+      font-size: 17px;
+      font-weight: 620;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .input-wrap.has-prefix input { padding-left: 7px; }
+    .input-wrap input::placeholder { color: #c1c6be; }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    .tip-options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tip-option {
+      height: 35px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #69736b;
+      background: white;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 650;
+      transition: color .15s, border-color .15s, background .15s;
+    }
+
+    .tip-option:hover { border-color: #a7bba9; color: var(--green); }
+
+    .tip-option[aria-pressed="true"] {
+      border-color: var(--green);
+      color: var(--green-dark);
+      background: var(--green-soft);
+    }
+
+    .people-control { padding-right: 7px; }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 7px;
+    }
+
+    .step-button {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #59645b;
+      background: white;
+      cursor: pointer;
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .step-button:hover { border-color: #9bb19f; color: var(--green); }
+    .step-button:focus-visible, .tip-option:focus-visible { outline: 3px solid rgba(36, 92, 67, .22); outline-offset: 2px; }
+
+    .stepper input {
+      width: 27px;
+      padding: 0;
+      text-align: center;
+    }
+
+    .result-panel {
+      position: relative;
+      overflow: hidden;
+      padding: 37px 36px 30px;
+      color: white;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(214, 239, 141, .13), transparent 37%),
+        var(--green);
+    }
+
+    .result-panel::after {
+      position: absolute;
+      right: -44px;
+      bottom: -96px;
+      width: 250px;
+      height: 250px;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 50%;
+      box-shadow: 0 0 0 30px rgba(255,255,255,.025), 0 0 0 60px rgba(255,255,255,.02);
+      content: "";
+      pointer-events: none;
+    }
+
+    .result-content { position: relative; z-index: 1; }
+
+    .result-kicker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255, 255, 255, .72);
+      font-size: 11px;
+      font-weight: 680;
+      letter-spacing: 1.15px;
+      text-transform: uppercase;
+    }
+
+    .result-kicker svg { color: var(--lime); }
+
+    .share-amount {
+      margin: 12px 0 4px;
+      font-size: clamp(45px, 6vw, 61px);
+      font-weight: 620;
+      letter-spacing: -3.2px;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .share-caption {
+      color: rgba(255, 255, 255, .68);
+      font-size: 13px;
+    }
+
+    .result-divider {
+      height: 1px;
+      margin: 27px 0 20px;
+      background: rgba(255, 255, 255, .16);
+    }
+
+    .summary-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 13px 0;
+      color: rgba(255, 255, 255, .75);
+      font-size: 12px;
+    }
+
+    .summary-line strong {
+      color: white;
+      font-size: 13px;
+      font-weight: 620;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-total {
+      margin-top: 17px;
+      padding-top: 17px;
+      border-top: 1px solid rgba(255, 255, 255, .16);
+      color: white;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .summary-total strong { font-size: 16px; }
+
+    .people-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 27px 0 11px;
+      color: rgba(255, 255, 255, .78);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .2px;
+    }
+
+    .people-heading span:last-child {
+      color: rgba(255, 255, 255, .5);
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .people-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      max-height: 126px;
+      overflow-y: auto;
+      padding-right: 3px;
+      scrollbar-color: rgba(255,255,255,.3) transparent;
+      scrollbar-width: thin;
+    }
+
+    .person-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .055);
+      font-size: 10px;
+    }
+
+    .person-name { color: rgba(255, 255, 255, .73); }
+    .person-amount { font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+    .rounding-note {
+      margin: 10px 0 0;
+      color: rgba(255, 255, 255, .55);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .footer-note {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      margin-top: 21px;
+      color: #929990;
+      font-size: 11px;
+    }
+
+    .footer-note svg { color: #7a9a7f; }
+
+    @media (max-width: 760px) {
+      .topbar { height: 66px; padding: 0 22px; }
+      main { width: min(520px, calc(100% - 32px)); padding: 43px 0 42px; }
+      .intro { margin: 0 2px 25px; }
+      .intro p { font-size: 14px; }
+      .calculator { grid-template-columns: 1fr; border-radius: 18px; }
+      .form-panel { padding: 28px 25px 24px; }
+      .panel-heading { margin-bottom: 24px; }
+      .field { margin-bottom: 21px; }
+      .result-panel { padding: 29px 25px 26px; }
+      .share-amount { font-size: 52px; }
+      .people-list { max-height: 160px; }
+    }
+
+    @media (max-width: 390px) {
+      .top-note { font-size: 0; }
+      .top-note svg { width: 17px; height: 17px; }
+      .form-panel { padding-right: 20px; padding-left: 20px; }
+      .result-panel { padding-right: 20px; padding-left: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Tabby home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+          <path d="M7 4v5m4-5v5M5 9h8v2a4 4 0 0 1-4 4v5M18 4v16m0-16c2 2 3 4 3 7h-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      tabby
+    </a>
+    <div class="top-note">
+      <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M10 2.5 12 4l2.5-.1.9 2.3 2 1.5-.7 2.4.7 2.4-2 1.5-.9 2.3L12 16l-2 1.5L8 16l-2.5.1-.9-2.3-2-1.5.7-2.4-.7-2.4 2-1.5.9-2.3L8 4l2-1.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="m7.2 10.1 1.8 1.8 3.8-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      No awkward math, just good company
+    </div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div class="eyebrow">The easy way to settle up</div>
+      <h1>Good food.<br>Fair split.</h1>
+      <p>Pop in the bill, pick a tip, and see what everyone owes.</p>
+    </section>
+
+    <section class="calculator" aria-label="Bill splitting calculator">
+      <div class="form-panel">
+        <h2 class="panel-heading">Your bill details</h2>
+
+        <div class="field">
+          <label class="field-label" for="bill">Bill total <span class="field-hint">Before tip</span></label>
+          <div class="input-wrap has-prefix">
+            <span class="input-prefix" aria-hidden="true">$</span>
+            <input id="bill" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="86.40" aria-label="Bill total in dollars">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="tip">Tip <span class="field-hint">Choose a suggestion or enter your own</span></label>
+          <div class="input-wrap">
+            <input id="tip" type="number" inputmode="decimal" min="0" max="1000" step="1" value="18" aria-label="Tip percentage">
+            <span class="input-prefix" style="padding: 0 16px 0 0" aria-hidden="true">%</span>
+          </div>
+          <div class="tip-options" role="group" aria-label="Suggested tip percentages">
+            <button class="tip-option" type="button" data-tip="15" aria-pressed="false">15%</button>
+            <button class="tip-option" type="button" data-tip="18" aria-pressed="true">18%</button>
+            <button class="tip-option" type="button" data-tip="20" aria-pressed="false">20%</button>
+            <button class="tip-option" type="button" data-tip="25" aria-pressed="false">25%</button>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom: 0">
+          <label class="field-label" for="people">People <span class="field-hint">Sharing the bill</span></label>
+          <div class="input-wrap people-control">
+            <div class="stepper">
+              <button class="step-button" type="button" id="decrease" aria-label="Remove one person">−</button>
+              <input id="people" type="number" inputmode="numeric" min="1" max="100" step="1" value="4" aria-label="Number of people">
+              <button class="step-button" type="button" id="increase" aria-label="Add one person">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="result-panel" aria-label="Split results" aria-live="polite">
+        <div class="result-content">
+          <div class="result-kicker">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M10 5.7v8.6M12.5 7.3c-.5-.8-1.3-1.2-2.4-1.2-1.4 0-2.3.7-2.3 1.7 0 2.7 4.7 1.1 4.7 3.7 0 1.1-1 1.9-2.5 1.9-1.1 0-2.1-.5-2.6-1.3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+            </svg>
+            Each person pays
+          </div>
+          <output class="share-amount" id="share" for="bill tip people">$25.49</output>
+          <div class="share-caption" id="share-caption">Split between 4 people</div>
+
+          <div class="result-divider"></div>
+          <div class="summary-line"><span>Bill subtotal</span><strong id="subtotal">$86.40</strong></div>
+          <div class="summary-line"><span>Tip <span id="tip-label">(18%)</span></span><strong id="tip-amount">$15.55</strong></div>
+          <div class="summary-line summary-total"><span>Total with tip</span><strong id="grand-total">$101.95</strong></div>
+
+          <div class="people-heading"><span>Individual shares</span><span id="share-count">4 people</span></div>
+          <div class="people-list" id="people-list" aria-label="Individual amounts due"></div>
+          <p class="rounding-note" id="rounding-note">A cent is adjusted between shares so everything adds up exactly.</p>
+        </div>
+      </section>
+    </section>
+
+    <div class="footer-note">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M10 17s6-3 6-8V4l-6-2-6 2v5c0 5 6 8 6 8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="m7.5 9.5 1.7 1.7 3.5-3.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Your numbers stay right here on your device
+    </div>
+  </main>
+
+  <script>
+    const billInput = document.getElementById("bill");
+    const tipInput = document.getElementById("tip");
+    const peopleInput = document.getElementById("people");
+    const currency = new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    function validNumber(input, fallback, min, max) {
+      const value = Number(input.value);
+      return input.value.trim() !== "" && Number.isFinite(value)
+        ? Math.min(max, Math.max(min, value))
+        : fallback;
+    }
+
+    function update() {
+      const billCents = Math.round(validNumber(billInput, 0, 0, 1_000_000) * 100);
+      const tipPercent = validNumber(tipInput, 0, 0, 1000);
+      const people = Math.round(validNumber(peopleInput, 1, 1, 100));
+      const tipCents = Math.round(billCents * tipPercent / 100);
+      const totalCents = billCents + tipCents;
+      const baseShare = Math.floor(totalCents / people);
+      const remainder = totalCents % people;
+      const shareCents = baseShare + (remainder > 0 ? 1 : 0);
+
+      document.getElementById("share").textContent = currency.format(shareCents / 100);
+      document.getElementById("share-caption").textContent = `Split between ${people} ${people === 1 ? "person" : "people"}`;
+      document.getElementById("subtotal").textContent = currency.format(billCents / 100);
+      document.getElementById("tip-amount").textContent = currency.format(tipCents / 100);
+      document.getElementById("tip-label").textContent = `(${tipPercent}%${Number.isInteger(tipPercent) ? "" : " tip"})`;
+      document.getElementById("grand-total").textContent = currency.format(totalCents / 100);
+      document.getElementById("share-count").textContent = `${people} ${people === 1 ? "person" : "people"}`;
+      document.getElementById("rounding-note").hidden = remainder === 0;
+
+      const list = document.getElementById("people-list");
+      list.replaceChildren(...Array.from({ length: people }, (_, index) => {
+        const row = document.createElement("div");
+        row.className = "person-row";
+        const name = document.createElement("span");
+        name.className = "person-name";
+        name.textContent = `Person ${index + 1}`;
+        const amount = document.createElement("span");
+        amount.className = "person-amount";
+        amount.textContent = currency.format((baseShare + (index < remainder ? 1 : 0)) / 100);
+        row.append(name, amount);
+        return row;
+      }));
+
+      document.querySelectorAll(".tip-option").forEach(button => {
+        button.setAttribute("aria-pressed", String(Number(button.dataset.tip) === tipPercent));
+      });
+    }
+
+    [billInput, tipInput, peopleInput].forEach(input => input.addEventListener("input", update));
+
+    document.querySelectorAll(".tip-option").forEach(button => {
+      button.addEventListener("click", () => {
+        tipInput.value = button.dataset.tip;
+        update();
+      });
+    });
+
+    document.getElementById("decrease").addEventListener("click", () => {
+      peopleInput.value = Math.max(1, validNumber(peopleInput, 1, 1, 100) - 1);
+      update();
+    });
+
+    document.getElementById("increase").addEventListener("click", () => {
+      peopleInput.value = Math.min(100, validNumber(peopleInput, 1, 1, 100) + 1);
+      update();
+    });
+
+    update();
+  </script>
+</body>
+</html>
